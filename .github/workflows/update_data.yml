@@ -23,7 +23,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40  # si una fuente no responde, los reintentos alargan la descarga
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -32,13 +32,14 @@ jobs:
       - name: Tests
         run: python -m unittest
       - name: Descargar datos
-        # Si alguna fuente falla, el paso sale en rojo para avisar, pero la web se publica con lo que haya.
+        # Si alguna fuente falla, el paso sale en rojo para avisar, pero la web se publica con el último dato bueno.
         id: datos
         continue-on-error: true
-        run: python scripts/actualizar_datos.py
+        run: python scripts/actualizar_datos.py --respaldo
       - name: Verificar los datos con las fuentes oficiales
         # Pide a cada organismo su último dato por una consulta independiente y lo compara con el panel.
         continue-on-error: true
+        timeout-minutes: 15
         run: python scripts/verificar_datos.py
       - name: Ejemplo de laboratorio (comprueba el motor econométrico con datos reales)
         continue-on-error: true
@@ -62,7 +63,7 @@ jobs:
       - name: Avisar si falló la descarga
         if: steps.datos.outcome == 'failure'
         run: |
-          echo "::warning::Alguna fuente falló al descargar: la web se ha publicado con los datos disponibles."
+          echo "::warning::Alguna fuente falló al descargar: la web se ha publicado con el último dato disponible."
 
   publicar:
     needs: actualizar

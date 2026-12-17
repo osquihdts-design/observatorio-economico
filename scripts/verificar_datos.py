@@ -32,6 +32,7 @@ from src.etl import storage  # noqa: E402
 
 AGENTE = {"User-Agent": "observatorio-economico/verificacion (Python urllib)"}
 TOLERANCIA = 0.011
+FALLOS_SEGUIDOS = 2  # tras estos fallos seguidos se deja de preguntar a esa fuente (cada uno tarda más de 3 minutos)
 
 
 def pedir(url: str, params: list[tuple[str, str]]) -> bytes:
@@ -146,10 +147,17 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     resultados = []
+    fallos: dict[str, int] = {}
     for ind, pais, pedir_oficial in tareas():
+        fuente = ind["fuente"]
         try:
-            resultados.append(comprobar(ind, pais, pedir_oficial()))
+            if fallos.get(fuente, 0) >= FALLOS_SEGUIDOS:
+                raise RuntimeError("la fuente no responde: no se ha vuelto a preguntar")
+            oficial = pedir_oficial()
+            fallos[fuente] = 0
+            resultados.append(comprobar(ind, pais, oficial))
         except Exception as e:  # la fuente no respondió: se anota sin dar el dato por malo
+            fallos[fuente] = fallos.get(fuente, 0) + 1
             resultados.append({"indicador": ind["id"], "nombre": ind["nombre"], "pais": pais, "fuente": ind["fuente"],
                                "estado": "error_fuente", "motivo": str(e)[:200]})
     iconos = {"coincide": "✔", "dato_nuevo": "↻", "no_coincide": "✘", "sin_dato_oficial": "·", "error_fuente": "?"}

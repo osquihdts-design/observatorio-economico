@@ -65,6 +65,8 @@ Versión adaptada a Python estándar: SQLite en vez de DuckDB/Parquet, filas con
 
 15. ✅ Boletín de novedades (sin inicio de sesión, decisión del usuario): `src/novedades.py` (detecta periodos nuevos de ES/EA/UE frente a `api/resumen.json` de la web publicada; tipos `bce_*` solo si cambian; una entrada al día con guid = fecha) → `_site/novedades.xml` + `api/novedades.json` (historial, 30 entradas). Banner `web/js/boletin.js` (`BOLETIN_URL` = aplicación web de Apps Script; vacío = solo RSS). Envío gratis con Gmail: `boletin/Codigo.gs` (hoja «Suscriptores», doble confirmación, baja que borra, máx. 30 confirmaciones/día, campo trampa `web`, envío diario 10-11 h Madrid si la entrada es de hoy o ayer; Buttondown se descartó por ser de pago) y guía `boletin/COMO-ACTIVARLO.md` (recomienda un Gmail solo para el proyecto), botón en la barra lateral, comando en Ctrl+K y nota de privacidad RGPD en `sobre.js` (`#/sobre?ir=privacidad`; `?ir=` lleva a cualquier sección con id). Los tests pasan `leer=` a `publicar_web.generar` para no usar la red.
 
+16. ✅ Respaldo ante fuentes caídas: `src/etl/respaldo.py` (`actualizar_datos.py --respaldo`, solo en GitHub Actions) recupera de la web publicada los indicadores que no se han podido descargar; `verificar_datos.py` deja de preguntar a una fuente tras 2 fallos seguidos. 89 tests.
+
 ## Publicación
 - Repositorio público: https://github.com/osquihdts-design/observatorio-economico (rama `main`). Commits con el email noreply de GitHub.
 - GitHub Actions: `tests.yml` y `update_data.yml` (diaria 07:30 UTC y en cada push a main: datos como artifact + web en GitHub Pages). Acciones en v7 (Node 24); Pages: configure-pages@v6, upload-pages-artifact@v5, deploy-pages@v5.

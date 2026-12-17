@@ -2,6 +2,7 @@
 
 Uso (desde la carpeta del proyecto):
     python scripts/actualizar_datos.py
+    python scripts/actualizar_datos.py --respaldo   (GitHub Actions: si una fuente falla, usa lo último publicado en la web)
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # para que se vean bien las tildes en Windows
 
 from src import config  # noqa: E402
-from src.etl import pipeline, storage  # noqa: E402
+from src.etl import pipeline, respaldo, storage  # noqa: E402
 
 
 def barra(hechos: int, total: int, nombre: str) -> None:
@@ -27,6 +28,12 @@ def main() -> int:
     t0 = time.time()
     resultado = pipeline.ejecutar(progreso=barra)
     print(f"\nTerminado en {time.time() - t0:.1f} s\n")
+
+    if "--respaldo" in sys.argv:
+        from publicar_web import leer_publicado
+        recuperados = respaldo.completar(leer_publicado)
+        if recuperados:
+            print(f"🛟 Sin respuesta hoy: se conserva lo último publicado de {', '.join(recuperados)}\n")
 
     for fuente, estado in storage.estado_fuentes().items():
         icono = {"verde": "🟢", "ambar": "🟠", "rojo": "🔴"}[estado["semaforo"]]
